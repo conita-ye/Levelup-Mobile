@@ -1,0 +1,82 @@
+# .gitignore para proyecto Android (Jetpack Compose + Material 3)
+# Generado para: LevelUpGamer
+
+# Gradle
+.gradle/
+**/build/
+build/
+
+# Configuración local
+local.properties
+secrets.properties
+keystore.properties
+#*.keystore
+#*.jks
+debug.keystore
+
+# Variables de entorno (archivos de ejemplo)
+.env
+.env.local
+.env.*.local
+*.env
+
+# Firebase / Google services
+google-services.json
+/google-services.json
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea/**/workspace.xml
+.idea/**/tasks.xml
+.idea/**/dictionaries/
+.idea/**/shelf/
+.idea/**/gradle.xml
+.idea/**/libraries/
+.idea/caches/
+.idea/runConfigurations/
+
+# Kotlin / Java
+*.class
+*.jar
+*.war
+*.ear
+*.kotlin_module
+
+# Native / NDK / CMake
+.externalNativeBuild/
+.cxx/
+obj/
+*.so
+
+# Generated / build outputs
+captures/
+outputs/
+generated/
+buildSrc/.gradle/
+
+# Jetpack Compose / KSP / KAPT caches
+.ksp/
+kapt/
+
+# Logs, temp
+*.log
+tmp/
+*.tmp
+
+# OS generated
+.DS_Store
+Thumbs.db
+
+# IDEs/editors
+.vscode/
+.idea_modules/
+out/
+
+# Misc
+.gradle-test-kit/
+
+# Documentation
+docs/
