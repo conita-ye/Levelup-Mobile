@@ -123,9 +123,9 @@ Para generar un APK firmado de producción:
 3. El APK firmado estará en: `app/build/outputs/apk/remote/release/app-remote-release.apk`
 
 
-## Código Fuente de Microservicios y App Móvil
+## Código Fuente de servicios y App Móvil
 
-- Backend / microservicios: [URL del repositorio del backend]
+- Backend : https://github.com/conita-ye/levelupgamer-backend
 - App móvil (este repositorio): estructura modular en `app/src/main/java/cl/duoc/levelupgamer/...`
 
 ## Planificación y Colaboración
