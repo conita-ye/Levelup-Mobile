@@ -2,7 +2,8 @@
 
 ## Integrantes
 
-constanza yevenes
+constanza yevenes y Aracely escobar 
+
 
 ## Descripción del Proyecto
 
