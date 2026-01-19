@@ -23,9 +23,10 @@ class ServiceLocator private constructor(context: Context) {
     private val databaseInternal: AppDatabase by lazy { AppDatabase.get(appContext) }
     private val tokenStoreInternal: TokenStore by lazy { SecureTokenStore(appContext) }
 
-    // Fallback URL - Se sobrescribe con BuildConfig.API_BASE_URL o variable de entorno
-    // Ejemplo de formato: "https://tu-backend-aws-url.com/"
-    private val apiBaseUrl: String by lazy { readBuildConfigString(appContext, "API_BASE_URL", "https://tu-backend-aws-url.com/") }
+    // URL del backend Java en la nube - Se sobrescribe con BuildConfig.API_BASE_URL o variable de entorno
+    // URL actual: EC2 instance (ec2-52-71-241-196.compute-1.amazonaws.com:8081)
+    // IMPORTANTE: No incluir /api/v1 aquí, ya está incluido en las rutas de LevelUpApi.kt
+    private val apiBaseUrl: String by lazy { readBuildConfigString(appContext, "API_BASE_URL", "http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/") }
     private val isDebug: Boolean by lazy { readBuildConfigBoolean(appContext, "DEBUG", false) }
     private val isOfflineMode: Boolean by lazy { readBuildConfigBoolean(appContext, "OFFLINE_MODE", false) }
 

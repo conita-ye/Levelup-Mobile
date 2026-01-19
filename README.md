@@ -2,7 +2,7 @@
 
 ## Integrantes
 
-constanza yevenes
+constanza yevenes y aracely escobar
 
 ## Descripción del Proyecto
 
@@ -65,10 +65,10 @@ LevelUpGamer es una aplicación móvil Android desarrollada con Jetpack Compose 
      - No requiere backend en ejecución
      - Credenciales de prueba: Ver sección "Credenciales de Prueba"
    
-   - **`remoteRelease`** (Para producción con AWS):
-     - Consume backend desplegado en AWS
+   - **`remoteRelease`** (Para producción con backend Java en la nube):
+     - Conecta con el backend Java (Spring Boot) desplegado en la nube
      - Requiere keystore configurado para firma
-     - Configurar variables de entorno o `local.properties` (ver sección "Configuración para Release")
+     - Configurar variables de entorno o `local.properties` con la URL del backend (ver sección "Configuración para Release")
 
 4. **Configuración para Release (remoteRelease):**
    
@@ -76,7 +76,10 @@ LevelUpGamer es una aplicación móvil Android desarrollada con Jetpack Compose 
    
    **Variables de entorno (recomendado para CI/CD):**
    ```bash
-   export apiUrl="https://tu-backend-aws-url.com/"
+   # URL del backend Java (Spring Boot) en la nube - EC2
+   # IMPORTANTE: No incluir /api/v1 en la URL, ya está incluido en las rutas de la API
+   # URL actual: http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/
+   export apiUrl="http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/"
    export KEYSTORE_PATH="path/to/keystore.jks"
    export KEYSTORE_PASSWORD="tu_keystore_password"
    export KEY_ALIAS="tu_key_alias"
@@ -85,15 +88,28 @@ LevelUpGamer es una aplicación móvil Android desarrollada con Jetpack Compose 
    
    **O en `local.properties` (solo para desarrollo local):**
    ```properties
-   # URL del backend desplegado en AWS
-   # Ejemplo: https://tu-backend.us-east-1.elasticbeanstalk.com/
-   #          https://api.tu-dominio.com/
-   apiUrl=https://tu-backend-aws-url.com/
+   # URL del backend Java (Spring Boot) desplegado en EC2
+   # IMPORTANTE: No incluir /api/v1 en la URL, ya está incluido en las rutas de la API
+   # URL actual: http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/
+   apiUrl=http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/
    KEYSTORE_PATH=path/to/keystore.jks
    KEYSTORE_PASSWORD=tu_keystore_password
    KEY_ALIAS=tu_key_alias
    KEY_PASSWORD=tu_key_password
    ```
+   
+   **Nota sobre la URL del backend:**
+   - El backend Java usa el path base `/api/v1` para todos los endpoints
+   - Las rutas en `LevelUpApi.kt` ya incluyen `api/v1/` (ej: `api/v1/auth/login`)
+   - Por lo tanto, la URL base debe ser solo el dominio del servidor con el puerto (ej: `http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/`)
+   - Retrofit concatenará automáticamente: `http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/` + `api/v1/auth/login` = `http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/api/v1/auth/login`
+   
+   **Configuración del Security Group de EC2:**
+   - Asegúrate de que el Security Group de tu instancia EC2 permita tráfico entrante en el puerto **8081** desde cualquier IP (0.0.0.0/0)
+   - Regla de entrada recomendada:
+     - Tipo: Custom TCP
+     - Puerto: 8081
+     - Origen: 0.0.0.0/0 (o restringir a IPs específicas si prefieres mayor seguridad)
    
    
 
@@ -115,7 +131,7 @@ Para iniciar sesión en modo offline, usar cualquiera de estas credenciales:
 ## Builds Disponibles
 
 - **offlineDebug**: Build de desarrollo con datos mock, no requiere backend
-- **remoteRelease**: Build de producción firmado para AWS (requiere configuración de keystore y variables de entorno)
+- **remoteRelease**: Build de producción firmado que conecta con el backend Java en la nube (requiere configuración de keystore y URL del backend)
 
 Para generar un APK firmado de producción:
 1. Configurar las variables de entorno o `local.properties` (ver sección "Configuración para Release")

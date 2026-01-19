@@ -2,9 +2,10 @@ import kotlinx.kover.gradle.plugin.dsl.AggregationType
 import kotlinx.kover.gradle.plugin.dsl.MetricType
 import org.gradle.api.Project
 
-// URL del backend en AWS - Configurar mediante variable de entorno 'apiUrl' o en local.properties
-// Ejemplo: "https://tu-backend.aws-region.elasticbeanstalk.com/" o "https://api.tu-dominio.com/"
-val defaultRemoteApiUrl = "https://tu-backend-aws-url.com/"
+// URL del backend Java en la nube - Configurar mediante variable de entorno 'apiUrl' o en local.properties
+// IMPORTANTE: No incluir /api/v1 en la URL base, ya está incluido en las rutas de la API
+// URL actual: EC2 instance con DNS público
+val defaultRemoteApiUrl = "http://ec2-52-71-241-196.compute-1.amazonaws.com:8081/"
 
 fun Project.secretProperty(name: String): String? {
     val fromGradle = (findProperty(name) as? String)?.trim()?.takeIf { it.isNotEmpty() }
@@ -68,6 +69,9 @@ android {
         }
         create("remote") {
             dimension = "backend"
+            // Conecta con el backend Java en la nube
+            // La URL debe ser la base del servidor (ej: https://api.ejemplo.com/)
+            // El path /api/v1 ya está incluido en las rutas de LevelUpApi.kt
             buildConfigField("String", "API_BASE_URL", "\"$remoteBaseUrl\"")
             buildConfigField("boolean", "OFFLINE_MODE", "false")
         }
@@ -75,11 +79,14 @@ android {
 
     signingConfigs {
         create("release") {
-            if (listOf(keystorePath, keystorePassword, signingKeyAlias, signingKeyPassword).all { it != null }) {
-                storeFile = rootProject.file(keystorePath!!)
+            val keystoreFile = keystorePath?.let { rootProject.file(it) }
+            if (keystoreFile != null && keystoreFile.exists() && 
+                listOf(keystorePassword, signingKeyAlias, signingKeyPassword).all { it != null }) {
+                storeFile = keystoreFile
                 storePassword = keystorePassword!!
                 keyAlias = signingKeyAlias!!
                 keyPassword = signingKeyPassword!!
+            }
         }
     }
 
@@ -90,7 +97,10 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            val releaseSigningConfig = signingConfigs.findByName("release")
+            if (releaseSigningConfig != null && releaseSigningConfig.storeFile != null && releaseSigningConfig.storeFile!!.exists()) {
+                signingConfig = releaseSigningConfig
+            }
         }
     }
     compileOptions {
@@ -161,12 +171,76 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    
+    // Configuración para tests unitarios
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+    }
+    
+    // Configurar memoria para tests
+    minHeapSize = "128m"
+    maxHeapSize = "512m"
+    
+    // Ejecutar tests en paralelo
+    maxParallelForks = Runtime.getRuntime().availableProcessors().div(2).coerceAtLeast(1)
+    
+    // Incluir solo tests unitarios (excluir androidTest)
+    filter {
+        includeTestsMatching("*Test")
+        excludeTestsMatching("*AndroidTest")
+    }
+}
+
+// Tarea personalizada para ejecutar todos los tests unitarios
+tasks.register("testUnit") {
+    group = "verification"
+    description = "Ejecuta todos los tests unitarios"
+    dependsOn("test")
+}
+
+// Tarea para ejecutar tests y generar reporte de cobertura
+tasks.register("testWithCoverage") {
+    group = "verification"
+    description = "Ejecuta tests y genera reporte de cobertura"
+    dependsOn("test", "koverReport")
+    
+    doLast {
+        println("Tests ejecutados. Reporte de cobertura disponible en: app/build/reports/kover/index.html")
+    }
+}
+
+// Tarea para ejecutar tests de un paquete específico
+tasks.register<Test>("testViewModels") {
+    group = "verification"
+    description = "Ejecuta tests de ViewModels"
+    filter {
+        includeTestsMatching("cl.duoc.levelupgamer.viewmodel.*Test")
+    }
+}
+
+tasks.register<Test>("testRepositories") {
+    group = "verification"
+    description = "Ejecuta tests de Repositories"
+    filter {
+        includeTestsMatching("cl.duoc.levelupgamer.repository.*Test")
+    }
 }
 
 koverReport {
     filters {
         includes {
             classes(*coverageTargets.toTypedArray())
+            // Incluir ViewModels y Repositories para cobertura
+            classes("cl.duoc.levelupgamer.viewmodel.*")
+            classes("cl.duoc.levelupgamer.model.repository.*")
+        }
+        excludes {
+            classes("cl.duoc.levelupgamer.BuildConfig")
+            classes("cl.duoc.levelupgamer.R")
+            classes("cl.duoc.levelupgamer.*_Factory")
+            classes("cl.duoc.levelupgamer.*_HiltModules*")
         }
     }
     defaults {
@@ -180,6 +254,13 @@ koverReport {
                     aggregation = AggregationType.COVERED_PERCENTAGE
                 }
             }
+            rule("ViewModels must keep 80% line coverage") {
+                bound {
+                    minValue = 80
+                    metric = MetricType.LINE
+                    aggregation = AggregationType.COVERED_PERCENTAGE
+                }
+            }
         }
     }
-}}
+}
